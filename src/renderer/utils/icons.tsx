@@ -3,6 +3,7 @@ import React from 'react'
 interface IconProps {
   size?: number
   className?: string
+  style?: React.CSSProperties
 }
 
 export function HomeIcon({ size = 20, className }: IconProps) {

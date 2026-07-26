@@ -1,36 +1,46 @@
 import * as fs from 'fs/promises'
 import * as path from 'path'
-import * as crypto from 'crypto'
+import { safeStorage } from 'electron'
 import type { MinecraftAccount } from './types'
 
 export class TokenStorage {
   private filePath: string
-  private encryptionKey: Buffer
 
   constructor(storageDir: string) {
     this.filePath = path.join(storageDir, 'accounts.json')
-    this.encryptionKey = this.deriveKey('mlauncher-token-storage-v1')
   }
 
   async load(): Promise<MinecraftAccount[]> {
     try {
       const data = await fs.readFile(this.filePath, 'utf-8')
       const parsed = JSON.parse(data)
-      if (parsed.encrypted) {
-        return this.decrypt(parsed)
+      if (parsed.version === 2 && parsed.encrypted && parsed.payload) {
+        return JSON.parse(safeStorage.decryptString(Buffer.from(parsed.payload, 'base64')))
       }
-      return parsed.accounts || []
+      if (parsed.version === 2 && Array.isArray(parsed.accounts)) {
+        return parsed.accounts
+      }
+      // v1 used a random, non-persisted key and cannot be recovered after restart.
+      return []
     } catch {
       return []
     }
   }
 
   async save(accounts: MinecraftAccount[]): Promise<void> {
-    const data = {
-      encrypted: true,
-      accounts: this.encrypt(accounts),
-      version: 1
-    }
+    await fs.mkdir(path.dirname(this.filePath), { recursive: true })
+    const canEncrypt = safeStorage.isEncryptionAvailable()
+    const data = canEncrypt
+      ? {
+          version: 2,
+          encrypted: true,
+          payload: safeStorage.encryptString(JSON.stringify(accounts)).toString('base64')
+        }
+      : {
+          version: 2,
+          encrypted: false,
+          accounts
+        }
     await fs.writeFile(this.filePath, JSON.stringify(data, null, 2), 'utf-8')
   }
 
@@ -73,32 +83,4 @@ export class TokenStorage {
     await this.save([])
   }
 
-  private encrypt(accounts: MinecraftAccount[]): string {
-    const iv = crypto.randomBytes(16)
-    const cipher = crypto.createCipheriv('aes-256-gcm', this.encryptionKey, iv)
-    const json = JSON.stringify(accounts)
-    const encrypted = Buffer.concat([cipher.update(json, 'utf-8'), cipher.final()])
-    const tag = cipher.getAuthTag()
-    return Buffer.concat([iv, tag, encrypted]).toString('base64')
-  }
-
-  private decrypt(data: any): MinecraftAccount[] {
-    try {
-      const raw = Buffer.from(data.accounts, 'base64')
-      const iv = raw.subarray(0, 16)
-      const tag = raw.subarray(16, 32)
-      const encrypted = raw.subarray(32)
-      const decipher = crypto.createDecipheriv('aes-256-gcm', this.encryptionKey, iv)
-      decipher.setAuthTag(tag)
-      const decrypted = decipher.update(encrypted, undefined, 'utf-8') + decipher.final('utf-8')
-      return JSON.parse(decrypted)
-    } catch {
-      return []
-    }
-  }
-
-  private deriveKey(seed: string): Buffer {
-    return crypto.scryptSync(seed, crypto.randomBytes(16).toString('hex'), 32)
-      .subarray(0, 32)
-  }
 }

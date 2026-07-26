@@ -14,7 +14,7 @@ export class DiscordRPC extends EventEmitter {
   private ws: WebSocket | null = null
   private connected = false
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
-  private activityTimeout: ReturnType<typeof NodeJS.Timeout> | null = null
+  private activityTimeout: ReturnType<typeof setTimeout> | null = null
   private currentActivity: Record<string, any> | null = null
   private pid: number
 

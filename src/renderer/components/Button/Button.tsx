@@ -5,12 +5,13 @@ interface ButtonProps {
   children: React.ReactNode
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
   size?: 'sm' | 'md' | 'lg'
-  onClick?: () => void
+  onClick?: React.MouseEventHandler<HTMLButtonElement>
   disabled?: boolean
   fullWidth?: boolean
   icon?: React.ReactNode
   className?: string
   type?: 'button' | 'submit'
+  style?: React.CSSProperties
 }
 
 const Button: React.FC<ButtonProps> = ({
@@ -22,7 +23,8 @@ const Button: React.FC<ButtonProps> = ({
   fullWidth = false,
   icon,
   className = '',
-  type = 'button'
+  type = 'button',
+  style
 }) => {
   return (
     <button
@@ -30,6 +32,7 @@ const Button: React.FC<ButtonProps> = ({
       className={`btn btn-${variant} btn-${size} ${fullWidth ? 'btn-full' : ''} ${className}`}
       onClick={onClick}
       disabled={disabled}
+      style={style}
     >
       {icon && <span className="btn-icon">{icon}</span>}
       <span className="btn-text">{children}</span>

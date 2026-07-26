@@ -2,31 +2,53 @@ import * as crypto from 'crypto'
 import { EventEmitter } from 'events'
 import type {
   MicrosoftAuthResult, MinecraftAccount, DeviceCodeResponse,
-  XboxAuthResponse, MinecraftAuthResponse, MinecraftProfileResponse
+  XboxAuthResponse, MinecraftAuthResponse, MinecraftProfileResponse,
+  MicrosoftTokenResponse
 } from './types'
-import { AUTH_ENDPOINTS, MICROSOFT_CLIENT_ID } from './types'
+import { AUTH_ENDPOINTS } from './types'
 import { LauncherError, ErrorCodes } from '../errors/LauncherError'
 import { Logger } from '../logging/Logger'
 
 export class MicrosoftAuthService extends EventEmitter {
   private logger: Logger
-  private pollingInterval: ReturnType<typeof setInterval> | null = null
   private deviceCode: string | null = null
+  private pollInterval = 5
+  private cancelled = false
+  private clientId: string
 
-  constructor(logger: Logger) {
+  constructor(logger: Logger, clientId: string = '') {
     super()
     this.logger = logger
+    this.clientId = clientId
+  }
+
+  setClientId(clientId: string): void {
+    this.clientId = clientId.trim()
+  }
+
+  isConfigured(): boolean {
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(this.clientId) &&
+      this.clientId !== '00000000-0000-0000-0000-000000000000'
   }
 
   async startDeviceCodeAuth(): Promise<MicrosoftAuthResult> {
     try {
+      if (!this.isConfigured()) {
+        return {
+          success: false,
+          error: 'Microsoft login needs an Azure application client ID. Add it in Settings first.'
+        }
+      }
+
+      this.cancelled = false
       const deviceCode = await this.getDeviceCode()
       this.deviceCode = deviceCode.device_code
+      this.pollInterval = Math.max(deviceCode.interval, 2)
 
       this.logger.info('Auth', 'Device code flow started')
 
       const result: MicrosoftAuthResult = {
-        success: false,
+        success: true,
         userCode: deviceCode.user_code,
         verificationUri: deviceCode.verification_uri,
         deviceCode: deviceCode.device_code,
@@ -35,9 +57,6 @@ export class MicrosoftAuthService extends EventEmitter {
       }
 
       this.emit('auth:device_code', result)
-
-      // Start polling
-      this.startPolling(deviceCode)
 
       return result
     } catch (error) {
@@ -52,19 +71,23 @@ export class MicrosoftAuthService extends EventEmitter {
   async completeAuth(deviceCode: string): Promise<MicrosoftAuthResult> {
     try {
       // Poll for token
-      const msToken = await this.pollForToken(deviceCode)
+      const msToken = await this.pollForToken(deviceCode, this.pollInterval)
       if (!msToken) {
-        return { success: false, error: 'Authentication timed out' }
+        return { success: false, error: this.cancelled ? 'Authentication cancelled' : 'Authentication timed out' }
       }
 
       // Exchange for Xbox token
-      const xboxToken = await this.authenticateXbox(msToken)
+      const xboxToken = await this.authenticateXbox(msToken.access_token)
 
       // Get XSTS token
       const xstsData = await this.getXstsToken(xboxToken.Token)
+      const userHash = xstsData.DisplayClaims?.xui?.[0]?.uhs
+      if (!userHash) throw new Error('Xbox authentication did not return a user hash')
 
       // Get Minecraft token
-      const mcToken = await this.loginMinecraft(xstsData.Token)
+      const mcToken = await this.loginMinecraft(xstsData.Token, userHash)
+
+      await this.assertMinecraftOwnership(mcToken.access_token)
 
       // Get Minecraft profile
       const profile = await this.getMinecraftProfile(mcToken.access_token)
@@ -75,7 +98,7 @@ export class MicrosoftAuthService extends EventEmitter {
         uuid: profile.id,
         type: 'microsoft',
         accessToken: mcToken.access_token,
-        refreshToken: msToken,
+        refreshToken: msToken.refresh_token,
         expiresAt: Date.now() + mcToken.expires_in * 1000,
         skinUrl: profile.skins?.[0]?.url,
         lastUsed: Date.now(),
@@ -100,28 +123,31 @@ export class MicrosoftAuthService extends EventEmitter {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({
-          client_id: MICROSOFT_CLIENT_ID,
+          client_id: this.clientId,
           refresh_token: account.refreshToken,
           grant_type: 'refresh_token',
-          redirect_uri: MICROSOFT_REDIRECT_URI
+          scope: 'XboxLive.signin offline_access'
         })
       })
 
       if (!response.ok) return null
 
-      const data: any = await response.json()
+      const data: MicrosoftTokenResponse = await response.json()
       const msToken = data.access_token
 
       // Re-auth with Xbox and Minecraft
       const xboxToken = await this.authenticateXbox(msToken)
       const xstsData = await this.getXstsToken(xboxToken.Token)
-      const mcToken = await this.loginMinecraft(xstsData.Token)
+      const userHash = xstsData.DisplayClaims?.xui?.[0]?.uhs
+      if (!userHash) throw new Error('Xbox authentication did not return a user hash')
+      const mcToken = await this.loginMinecraft(xstsData.Token, userHash)
+      await this.assertMinecraftOwnership(mcToken.access_token)
       const profile = await this.getMinecraftProfile(mcToken.access_token)
 
       const updated: MinecraftAccount = {
         ...account,
         accessToken: mcToken.access_token,
-        refreshToken: msToken,
+        refreshToken: data.refresh_token || account.refreshToken,
         expiresAt: Date.now() + mcToken.expires_in * 1000,
         lastUsed: Date.now()
       }
@@ -135,7 +161,7 @@ export class MicrosoftAuthService extends EventEmitter {
   }
 
   cancelAuth(): void {
-    this.stopPolling()
+    this.cancelled = true
     this.deviceCode = null
     this.emit('auth:cancelled')
   }
@@ -145,7 +171,7 @@ export class MicrosoftAuthService extends EventEmitter {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
-        client_id: MICROSOFT_CLIENT_ID,
+        client_id: this.clientId,
         scope: 'XboxLive.signin offline_access'
       })
     })
@@ -160,84 +186,40 @@ export class MicrosoftAuthService extends EventEmitter {
     return response.json()
   }
 
-  private startPolling(deviceCode: DeviceCodeResponse): void {
-    let attempts = 0
-    const maxAttempts = deviceCode.expires_in / deviceCode.interval
-
-    this.pollingInterval = setInterval(async () => {
-      attempts++
-      if (attempts > maxAttempts) {
-        this.stopPolling()
-        this.emit('auth:timeout')
-        return
-      }
-
-      try {
-        const response = await fetch(AUTH_ENDPOINTS.TOKEN, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({
-            client_id: MICROSOFT_CLIENT_ID,
-            device_code: deviceCode.device_code,
-            grant_type: 'urn:ietf:params:oauth:grant-type:device_code'
-          })
-        })
-
-        if (response.ok) {
-          const data = await response.json()
-          this.stopPolling()
-          this.emit('auth:token_received', data.access_token)
-        } else {
-          const error = await response.json()
-          if (error.error === 'authorization_pending') {
-            // Still waiting
-          } else if (error.error === 'slow_down') {
-            // Increase interval
-          } else if (error.error === 'expired_token') {
-            this.stopPolling()
-            this.emit('auth:timeout')
-          }
-        }
-      } catch {
-        // Network error, retry
-      }
-    }, deviceCode.interval * 1000)
-  }
-
-  private stopPolling(): void {
-    if (this.pollingInterval) {
-      clearInterval(this.pollingInterval)
-      this.pollingInterval = null
-    }
-  }
-
-  private async pollForToken(deviceCode: string, maxAttempts: number = 60): Promise<string | null> {
+  private async pollForToken(
+    deviceCode: string,
+    intervalSeconds: number,
+    maxAttempts: number = 180
+  ): Promise<MicrosoftTokenResponse | null> {
     for (let i = 0; i < maxAttempts; i++) {
+      if (this.cancelled) return null
       try {
         const response = await fetch(AUTH_ENDPOINTS.TOKEN, {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
           body: new URLSearchParams({
-            client_id: MICROSOFT_CLIENT_ID,
+            client_id: this.clientId,
             device_code: deviceCode,
             grant_type: 'urn:ietf:params:oauth:grant-type:device_code'
           })
         })
 
         if (response.ok) {
-          const data = await response.json()
-          return data.access_token
+          const data: MicrosoftTokenResponse = await response.json()
+          this.emit('auth:token_received')
+          return data
         }
 
         const error = await response.json()
         if (error.error === 'authorization_pending' || error.error === 'slow_down') {
-          await this.sleep(error.error === 'slow_down' ? 10000 : 2000)
+          if (error.error === 'slow_down') intervalSeconds += 5
+          await this.sleep(intervalSeconds * 1000)
           continue
         }
 
         return null
       } catch {
-        await this.sleep(2000)
+        await this.sleep(intervalSeconds * 1000)
       }
     }
     return null
@@ -248,7 +230,7 @@ export class MicrosoftAuthService extends EventEmitter {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify({
-        Properties: { AuthMethod: 'RPS', SiteName: 'user.auth.xboxlive.com', RpsTicket: msToken },
+        Properties: { AuthMethod: 'RPS', SiteName: 'user.auth.xboxlive.com', RpsTicket: `d=${msToken}` },
         RelyingParty: 'http://auth.xboxlive.com',
         TokenType: 'JWT'
       })
@@ -279,11 +261,11 @@ export class MicrosoftAuthService extends EventEmitter {
     return response.json()
   }
 
-  private async loginMinecraft(xstsToken: string): Promise<MinecraftAuthResponse> {
+  private async loginMinecraft(xstsToken: string, userHash: string): Promise<MinecraftAuthResponse> {
     const response = await fetch(AUTH_ENDPOINTS.MINECRAFT_AUTH, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ identityToken: `XBL3.0 x=${this.extractUhs(xstsToken)};${xstsToken}` })
+      body: JSON.stringify({ identityToken: `XBL3.0 x=${userHash};${xstsToken}` })
     })
 
     if (!response.ok) throw new Error(`Minecraft auth failed: HTTP ${response.status}`)
@@ -299,13 +281,16 @@ export class MicrosoftAuthService extends EventEmitter {
     return response.json()
   }
 
-  private extractUhs(xstsToken: string): string {
-    try {
-      const parts = xstsToken.split('.')
-      const payload = JSON.parse(Buffer.from(parts[1], 'base64').toString())
-      return payload.uhs || ''
-    } catch {
-      return ''
+  private async assertMinecraftOwnership(accessToken: string): Promise<void> {
+    const response = await fetch(AUTH_ENDPOINTS.MINECRAFT_STORE, {
+      headers: { 'Authorization': `Bearer ${accessToken}` }
+    })
+    if (!response.ok) {
+      throw new Error(`Minecraft ownership check failed: HTTP ${response.status}`)
+    }
+    const data: { items?: Array<{ name: string }> } = await response.json()
+    if (!data.items?.length) {
+      throw new Error('This Microsoft account does not own Minecraft: Java Edition')
     }
   }
 

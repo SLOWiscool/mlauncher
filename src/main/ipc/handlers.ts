@@ -1,4 +1,5 @@
-import { ipcMain } from 'electron'
+import { BrowserWindow, dialog, ipcMain, shell, type OpenDialogOptions } from 'electron'
+import * as path from 'path'
 import { LauncherCore } from '../core'
 import { DEFAULT_SETTINGS } from '../core/settings/SettingsManager'
 
@@ -38,6 +39,9 @@ function registerSettingsHandlers(core: LauncherCore): void {
   })
   handle('settings:setNested', async (_event, section, key, value) => {
     core.settings.setNested(section, key, value)
+    if (section === 'auth' && key === 'microsoftClientId') {
+      core.auth.setMicrosoftClientId(String(value))
+    }
     await core.settings.saveDebounced()
   })
   handle('settings:reset', async () => {
@@ -75,7 +79,18 @@ function registerInstallationHandlers(core: LauncherCore): void {
   handle('installations:get', async (_event, id) => core.installations.get(id))
   handle('installations:getSelected', async () => core.installations.getSelected())
   handle('installations:create', async (_event, installation) => {
-    const created = core.installations.create(installation)
+    const safeName = String(installation.name || 'instance')
+      .trim()
+      .replace(/[^a-z0-9-_]+/gi, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 48) || 'instance'
+    const gameDir = installation.gameDir || path.join(
+      core.directories.getBaseDir(),
+      'instances',
+      `${safeName}-${Date.now().toString(36)}`
+    )
+    await core.directories.ensureDir(gameDir)
+    const created = core.installations.create({ ...installation, gameDir })
     await core.installations.save()
     return created
   })
@@ -98,6 +113,62 @@ function registerInstallationHandlers(core: LauncherCore): void {
     return dup
   })
   handle('installations:recent', async (_event, count) => core.installations.getRecentlyPlayed(count))
+  handle('installations:launch', async (_event, id) => {
+    let installation = core.installations.get(id)
+    if (!installation) throw new Error('Installation not found')
+
+    let account = core.auth.getActiveAccount()
+    if (!account) throw new Error('Add a Minecraft account before playing')
+    if (account.type === 'microsoft' && account.expiresAt && account.expiresAt <= Date.now()) {
+      await core.auth.refreshActiveToken()
+      account = core.auth.getActiveAccount()
+      if (!account) throw new Error('Your Microsoft session expired. Sign in again to continue.')
+    }
+
+    const minecraftVersion = installation.minecraftVersion || installation.versionId
+    const vanillaResult = await core.installer.install(minecraftVersion)
+    if (!vanillaResult.success) {
+      throw new Error(vanillaResult.errors[0] || `Minecraft ${minecraftVersion} could not be installed`)
+    }
+
+    let launchVersionId = installation.versionId
+    if (installation.modLoader) {
+      const loaderVersion = installation.modLoader.version
+        || await core.modLoaders.getLatestVersion(installation.modLoader.type, minecraftVersion)
+      if (!loaderVersion) {
+        throw new Error(`No compatible ${installation.modLoader.type} version was found`)
+      }
+
+      const loaderResult = await core.modLoaders.install(
+        installation.modLoader.type,
+        minecraftVersion,
+        loaderVersion,
+        core.directories.getGameDir()
+      )
+      if (!loaderResult.success || !loaderResult.launchVersionId) {
+        throw new Error(loaderResult.error || `${installation.modLoader.type} could not be installed`)
+      }
+      launchVersionId = loaderResult.launchVersionId
+
+      const moddedResult = await core.installer.install(launchVersionId)
+      if (!moddedResult.success) {
+        throw new Error(moddedResult.errors[0] || `${launchVersionId} could not be prepared`)
+      }
+
+      installation = core.installations.update(id, {
+        versionId: launchVersionId,
+        modLoader: { ...installation.modLoader, version: loaderVersion }
+      })
+    }
+
+    const result = await core.launchEngine.launch(
+      { ...installation, versionId: launchVersionId },
+      normalizeAuth(account)
+    )
+    core.installations.recordPlay(id)
+    await core.installations.save()
+    return result
+  })
 }
 
 function registerJavaHandlers(core: LauncherCore): void {
@@ -197,6 +268,25 @@ function registerGeneralHandlers(core: LauncherCore): void {
     platform: process.platform,
     arch: process.arch
   }))
+  handle('system:openExternal', async (_event, url) => {
+    const parsed = new URL(String(url))
+    if (!['https:', 'http:'].includes(parsed.protocol)) {
+      throw new Error('Only HTTP(S) links can be opened')
+    }
+    await shell.openExternal(parsed.toString())
+  })
+  handle('dialog:openMrpack', async (event) => {
+    const window = BrowserWindow.fromWebContents(event.sender)
+    const options: OpenDialogOptions = {
+      title: 'Import a Modrinth modpack',
+      properties: ['openFile'],
+      filters: [{ name: 'Modrinth modpack', extensions: ['mrpack'] }]
+    }
+    const result = window
+      ? await dialog.showOpenDialog(window, options)
+      : await dialog.showOpenDialog(options)
+    return result.canceled ? null : result.filePaths[0] || null
+  })
 }
 
 function registerMinecraftHandlers(core: LauncherCore): void {
@@ -245,10 +335,10 @@ function registerMinecraftHandlers(core: LauncherCore): void {
 
 function registerLaunchHandlers(core: LauncherCore): void {
   handle('launch:launch', async (_event, profile, auth, options) =>
-    core.launchEngine.launch(profile, auth, options))
+    core.launchEngine.launch(profile, normalizeAuth(auth), options))
 
   handle('launch:launchSimple', async (_event, versionId, auth, memory, resolution) =>
-    core.launchEngine.launchWithDefaults(versionId, auth, memory, resolution))
+    core.launchEngine.launchWithDefaults(versionId, normalizeAuth(auth), memory, resolution))
 
   handle('launch:stop', async () => core.launchEngine.stop())
 
@@ -273,6 +363,7 @@ function registerLaunchHandlers(core: LauncherCore): void {
 function registerAuthHandlers(core: LauncherCore): void {
   handle('auth:getAccounts', async () => core.auth.getAccounts())
   handle('auth:getActiveAccount', async () => core.auth.getActiveAccount())
+  handle('auth:isMicrosoftAuthConfigured', async () => core.auth.isMicrosoftAuthConfigured())
   handle('auth:startMicrosoftAuth', async () => core.auth.startMicrosoftAuth())
   handle('auth:completeMicrosoftAuth', async (_event, deviceCode) => core.auth.completeMicrosoftAuth(deviceCode))
   handle('auth:cancelMicrosoftAuth', async () => core.auth.cancelMicrosoftAuth())
@@ -281,6 +372,24 @@ function registerAuthHandlers(core: LauncherCore): void {
   handle('auth:removeAccount', async (_event, uuid) => core.auth.removeAccount(uuid))
   handle('auth:refreshToken', async () => core.auth.refreshActiveToken())
   handle('auth:logout', async () => core.auth.logout())
+}
+
+function normalizeAuth(auth: any): {
+  username: string
+  uuid: string
+  accessToken: string
+  userType: 'msa' | 'legacy'
+  xuid?: string
+  clientId?: string
+} {
+  return {
+    username: auth?.username || 'Player',
+    uuid: auth?.uuid || '00000000000000000000000000000000',
+    accessToken: auth?.accessToken || '0',
+    userType: auth?.type === 'microsoft' || auth?.userType === 'msa' ? 'msa' : 'legacy',
+    xuid: auth?.xuid,
+    clientId: auth?.clientId
+  }
 }
 
 function registerModLoaderHandlers(core: LauncherCore): void {
@@ -333,6 +442,43 @@ function registerModHandlers(core: LauncherCore): void {
 function registerModpackHandlers(core: LauncherCore): void {
   handle('modpacks:import', async (_event, mrpackPath, gameDir) =>
     core.modpacks.importMrpack(mrpackPath, gameDir))
+  handle('modpacks:importAsInstallation', async (_event, mrpackPath) => {
+    const instanceKey = `modpack-${Date.now().toString(36)}`
+    const gameDir = path.join(core.directories.getBaseDir(), 'instances', instanceKey)
+    await core.directories.ensureDir(gameDir)
+
+    const imported = await core.modpacks.importMrpack(mrpackPath, gameDir)
+    if (!imported) throw new Error('The Modrinth modpack could not be imported')
+
+    const minecraftVersion = imported.dependencies.minecraft
+    if (!minecraftVersion) throw new Error('The modpack does not declare a Minecraft version')
+
+    const loaderEntry = ([
+      ['fabric-loader', 'fabric'],
+      ['forge', 'forge'],
+      ['neoforge', 'neoforge']
+    ] as const).find(([dependency]) => imported.dependencies[dependency])
+
+    const installation = core.installations.create({
+      name: imported.name,
+      minecraftVersion,
+      versionId: minecraftVersion,
+      modLoader: loaderEntry
+        ? { type: loaderEntry[1], version: imported.dependencies[loaderEntry[0]] }
+        : null,
+      javaArgs: [],
+      minMemory: 1024,
+      maxMemory: 4096,
+      resolution: { width: 1280, height: 720 },
+      gameDir,
+      lastPlayed: null,
+      playTime: 0,
+      iconKey: loaderEntry?.[1] || 'modpack'
+    })
+    core.installations.select(installation.id)
+    await core.installations.save()
+    return installation
+  })
   handle('modpacks:export', async (_event, gameDir, name, version, outputPath) =>
     core.modpacks.exportModpack(gameDir, name, version, outputPath))
 }

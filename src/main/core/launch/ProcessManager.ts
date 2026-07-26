@@ -42,15 +42,14 @@ export class ProcessManager extends EventEmitter {
     this.logger.info('Launch', `Game dir: ${options.gameDir}`)
 
     const allArgs = [...jvmArgs]
-    const mainClassIndex = allArgs.indexOf('net.minecraft.client.Minecraft')
-    const mainClass = mainClassIndex >= 0 ? allArgs.splice(mainClassIndex, 1)[0] : 'net.minecraft.client.Minecraft'
+    const mainClass = allArgs.pop() || 'net.minecraft.client.Minecraft'
 
     const launchArgs = [...allArgs, mainClass, ...gameArgs]
 
     // Filter out empty classpath
     const cpIndex = launchArgs.indexOf('-cp')
     if (cpIndex >= 0 && launchArgs[cpIndex + 1] === '') {
-      launchArgs[cpIndex + 1] = classpath.join(path.delimiter())
+      launchArgs[cpIndex + 1] = classpath.join(path.delimiter)
     }
 
     this.emit('launch:command', {
@@ -69,12 +68,12 @@ export class ProcessManager extends EventEmitter {
           windowsHide: false
         })
 
-        const processId = this.process.pid
+        const processId = this.process.pid ?? null
         this.logger.info('Launch', `Process started: PID ${processId}`)
         this.emit('launch:started', { pid: processId, versionId: options.profile.versionId })
 
         this.handleOutput(options, processId)
-        this.handleExit(options, processId, resolve, reject)
+        this.handleExit(options, processId)
 
         const result: LaunchResult = {
           success: true,
@@ -88,8 +87,12 @@ export class ProcessManager extends EventEmitter {
           workDir: options.gameDir
         }
 
-        this.emit('launch:result', result)
-        resolve(result)
+        this.process.once('spawn', () => {
+          this.emit('launch:result', result)
+          resolve(result)
+        })
+
+        this.process.once('error', reject)
 
       } catch (error) {
         this.logger.error('Launch', `Failed to launch process: ${(error as Error).message}`)
@@ -201,9 +204,7 @@ export class ProcessManager extends EventEmitter {
 
   private handleExit(
     options: LaunchOptions,
-    processId: number | null,
-    resolve: (value: LaunchResult) => void,
-    reject: (reason: any) => void
+    processId: number | null
   ): void {
     if (!this.process) return
 
@@ -317,5 +318,4 @@ export class ProcessManager extends EventEmitter {
     }
   }
 }
-
 

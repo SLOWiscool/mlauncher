@@ -1,29 +1,33 @@
 {
   "name": "mlauncher",
   "version": "1.0.0",
-  "description": "A premium custom Minecraft launcher",
+  "description": "A fast Electron launcher for Minecraft Java Edition",
   "main": "dist/main/index.js",
   "author": {
-    "name": "MLauncher",
-    "email": "dev@mlauncher.example.com"
+    "name": "SLOWiscool"
   },
   "license": "MIT",
-  "homepage": "https://mlauncher.example.com",
+  "homepage": "https://github.com/SLOWiscool/mlauncher",
   "repository": {
     "type": "git",
-    "url": "https://github.com/example/mlauncher.git"
+    "url": "https://github.com/SLOWiscool/mlauncher.git"
+  },
+  "engines": {
+    "node": ">=22.16.0"
   },
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
+    "build:renderer": "electron-vite build --renderer-only",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "check": "npm run typecheck && npm run build",
     "preview": "electron-vite preview",
     "start": "electron .",
     "dist": "npm run build && electron-builder",
     "dist:win": "npm run build && electron-builder --win",
     "dist:mac": "npm run build && electron-builder --mac",
     "dist:linux": "npm run build && electron-builder --linux",
-    "dist:all": "npm run build && electron-builder --win --mac --linux",
-    "postinstall": "electron-builder install-app-deps"
+    "dist:all": "npm run build && electron-builder --win --mac --linux"
   },
   "dependencies": {
     "react": "^18.3.1",
@@ -31,14 +35,15 @@
     "react-router-dom": "^6.26.0"
   },
   "devDependencies": {
+    "@types/node": "^24.0.0",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
-    "@vitejs/plugin-react": "^4.3.1",
-    "electron": "^31.3.1",
-    "electron-builder": "^25.1.8",
-    "electron-vite": "^2.3.0",
-    "typescript": "^5.5.4",
-    "vite": "^5.4.0"
+    "@vitejs/plugin-react-swc": "^4.3.2",
+    "electron": "^43.2.0",
+    "electron-builder": "^26.15.3",
+    "electron-vite": "^5.0.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.0.0"
   },
   "build": {
     "appId": "com.mlauncher.app",
@@ -54,8 +59,7 @@
       "target": [
         "nsis",
         "portable"
-      ],
-      "icon": "build/icon.ico"
+      ]
     },
     "portable": {
       "artifactName": "MLauncher-Portable-${version}-${arch}.${ext}"

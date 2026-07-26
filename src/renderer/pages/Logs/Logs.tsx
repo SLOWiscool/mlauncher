@@ -39,7 +39,6 @@ const Logs: React.FC = () => {
       const text = typeof event === 'string' ? event : (event.line || event.text || event.data || '')
       if (text) {
         const entry: LogEntry = {
-          id: String(Date.now() + Math.random()),
           timestamp: new Date().toISOString(),
           level: (typeof event === 'object' && event.type === 'stderr') ? 'warn' : 'info',
           message: text,

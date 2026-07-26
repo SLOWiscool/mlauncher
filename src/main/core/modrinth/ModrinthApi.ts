@@ -9,8 +9,8 @@ import type {
 
 export class ModrinthApi extends EventEmitter {
   private logger: Logger
-  private cache: Map<string, { data: any; timestamp: number }> = new Map()
-  private cacheTTL = 60000 // 1 minute
+  private cache: Map<string, { data: unknown; timestamp: number; ttl: number }> = new Map()
+  private readonly cacheTTL = 60000 // 1 minute
 
   constructor(logger: Logger) {
     super()
@@ -29,12 +29,12 @@ export class ModrinthApi extends EventEmitter {
     }
 
     const cacheKey = `search:${params.toString()}`
-    const cached = this.getCache(cacheKey)
+    const cached = this.getCache<ModrinthSearchResult>(cacheKey)
     if (cached) return cached
 
     const response = await fetch(`${MODRINTH_API_URL}/search?${params}`, {
       headers: {
-        'User-Agent': 'MLauncher/1.0.0 (dev@mlauncher.example.com)',
+        'User-Agent': 'MLauncher/1.0.0 (github.com/SLOWiscool/mlauncher)',
         'Content-Type': 'application/json'
       }
     })
@@ -50,11 +50,11 @@ export class ModrinthApi extends EventEmitter {
 
   async getProject(projectId: string): Promise<ModrinthProject> {
     const cacheKey = `project:${projectId}`
-    const cached = this.getCache(cacheKey)
+    const cached = this.getCache<ModrinthProject>(cacheKey)
     if (cached) return cached
 
     const response = await fetch(`${MODRINTH_API_URL}/project/${projectId}`, {
-      headers: { 'User-Agent': 'MLauncher/1.0.0 (dev@mlauncher.example.com)' }
+      headers: { 'User-Agent': 'MLauncher/1.0.0 (github.com/SLOWiscool/mlauncher)' }
     })
 
     if (!response.ok) {
@@ -92,20 +92,20 @@ export class ModrinthApi extends EventEmitter {
   ): Promise<ModrinthVersion[]> {
     const params = new URLSearchParams()
     if (gameVersions && gameVersions.length > 0) {
-      for (const v of gameVersions) params.append('game_versions', JSON.stringify([v]))
+      params.set('game_versions', JSON.stringify(gameVersions))
     }
     if (loaders && loaders.length > 0) {
-      for (const l of loaders) params.append('loaders', JSON.stringify([l]))
+      params.set('loaders', JSON.stringify(loaders))
     }
 
     const queryString = params.toString()
     const cacheKey = `versions:${projectId}:${queryString}`
-    const cached = this.getCache(cacheKey)
+    const cached = this.getCache<ModrinthVersion[]>(cacheKey)
     if (cached) return cached
 
     const url = `${MODRINTH_API_URL}/project/${projectId}/version${queryString ? `?${queryString}` : ''}`
     const response = await fetch(url, {
-      headers: { 'User-Agent': 'MLauncher/1.0.0 (dev@mlauncher.example.com)' }
+      headers: { 'User-Agent': 'MLauncher/1.0.0 (github.com/SLOWiscool/mlauncher)' }
     })
 
     if (!response.ok) {
@@ -119,11 +119,11 @@ export class ModrinthApi extends EventEmitter {
 
   async getVersion(versionId: string): Promise<ModrinthVersion> {
     const cacheKey = `version:${versionId}`
-    const cached = this.getCache(cacheKey)
+    const cached = this.getCache<ModrinthVersion>(cacheKey)
     if (cached) return cached
 
     const response = await fetch(`${MODRINTH_API_URL}/version/${versionId}`, {
-      headers: { 'User-Agent': 'MLauncher/1.0.0 (dev@mlauncher.example.com)' }
+      headers: { 'User-Agent': 'MLauncher/1.0.0 (github.com/SLOWiscool/mlauncher)' }
     })
 
     if (!response.ok) {
@@ -137,11 +137,11 @@ export class ModrinthApi extends EventEmitter {
 
   async getUser(userId: string): Promise<ModrinthAuthor> {
     const cacheKey = `user:${userId}`
-    const cached = this.getCache(cacheKey)
+    const cached = this.getCache<ModrinthAuthor>(cacheKey)
     if (cached) return cached
 
     const response = await fetch(`${MODRINTH_API_URL}/user/${userId}`, {
-      headers: { 'User-Agent': 'MLauncher/1.0.0 (dev@mlauncher.example.com)' }
+      headers: { 'User-Agent': 'MLauncher/1.0.0 (github.com/SLOWiscool/mlauncher)' }
     })
 
     if (!response.ok) {
@@ -155,12 +155,12 @@ export class ModrinthApi extends EventEmitter {
 
   async getGameVersions(): Promise<string[]> {
     const cacheKey = 'game_versions'
-    const cached = this.getCache(cacheKey)
+    const cached = this.getCache<string[]>(cacheKey)
     if (cached) return cached
 
     try {
       const response = await fetch(`${MODRINTH_API_URL}/tag/game_version`, {
-        headers: { 'User-Agent': 'MLauncher/1.0.0 (dev@mlauncher.example.com)' }
+        headers: { 'User-Agent': 'MLauncher/1.0.0 (github.com/SLOWiscool/mlauncher)' }
       })
       if (!response.ok) return []
       const data = await response.json()
@@ -174,11 +174,11 @@ export class ModrinthApi extends EventEmitter {
 
   async getCategories(): Promise<ModrinthCategory[]> {
     const cacheKey = 'categories'
-    const cached = this.getCache(cacheKey)
+    const cached = this.getCache<ModrinthCategory[]>(cacheKey)
     if (cached) return cached
 
     const response = await fetch(`${MODRINTH_API_URL}/tag/category`, {
-      headers: { 'User-Agent': 'MLauncher/1.0.0 (dev@mlauncher.example.com)' }
+      headers: { 'User-Agent': 'MLauncher/1.0.0 (github.com/SLOWiscool/mlauncher)' }
     })
 
     if (!response.ok) return []
@@ -190,11 +190,11 @@ export class ModrinthApi extends EventEmitter {
 
   async getLoaders(): Promise<ModrinthLoader[]> {
     const cacheKey = 'loaders'
-    const cached = this.getCache(cacheKey)
+    const cached = this.getCache<ModrinthLoader[]>(cacheKey)
     if (cached) return cached
 
     const response = await fetch(`${MODRINTH_API_URL}/tag/loader`, {
-      headers: { 'User-Agent': 'MLauncher/1.0.0 (dev@mlauncher.example.com)' }
+      headers: { 'User-Agent': 'MLauncher/1.0.0 (github.com/SLOWiscool/mlauncher)' }
     })
 
     if (!response.ok) return []
@@ -287,7 +287,7 @@ export class ModrinthApi extends EventEmitter {
 
   private getCache<T>(key: string): T | null {
     const entry = this.cache.get(key)
-    if (entry && Date.now() - entry.timestamp < this.cacheTTL) {
+    if (entry && Date.now() - entry.timestamp < entry.ttl) {
       return entry.data as T
     }
     this.cache.delete(key)
@@ -297,9 +297,9 @@ export class ModrinthApi extends EventEmitter {
   private setCache(key: string, data: any, ttl?: number): void {
     this.cache.set(key, {
       data,
-      timestamp: Date.now()
+      timestamp: Date.now(),
+      ttl: ttl ?? this.cacheTTL
     })
-    if (ttl) this.cacheTTL = ttl
   }
 
   clearCache(): void {

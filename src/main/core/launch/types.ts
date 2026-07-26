@@ -15,6 +15,7 @@ export interface LaunchOptions {
   javaPath: string
   javaVersion: { major: number }
   launcherDir: string
+  minecraftDir: string
   gameDir: string
   versionJson: any
   auth: AuthData

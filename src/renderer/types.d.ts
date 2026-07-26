@@ -27,6 +27,7 @@ interface InstallationsAPI {
   select: (id: string) => Promise<any>
   duplicate: (id: string, newName: string) => Promise<any>
   recent: (count?: number) => Promise<any[]>
+  launch: (id: string) => Promise<any>
 }
 
 interface JavaAPI {
@@ -120,6 +121,7 @@ interface LaunchAPI {
 interface AuthAPI {
   getAccounts: () => Promise<any[]>
   getActiveAccount: () => Promise<any | null>
+  isMicrosoftAuthConfigured: () => Promise<boolean>
   startMicrosoftAuth: () => Promise<any>
   completeMicrosoftAuth: (deviceCode: string) => Promise<any>
   cancelMicrosoftAuth: () => Promise<void>
@@ -171,7 +173,8 @@ interface ModsAPI {
 }
 
 interface ModpacksAPI {
-  import: (mrpackPath: string, gameDir: string) => Promise<boolean>
+  import: (mrpackPath: string, gameDir: string) => Promise<any>
+  importAsInstallation: (mrpackPath: string) => Promise<any>
   export: (gameDir: string, name: string, version: string, outputPath: string) => Promise<boolean>
 }
 
@@ -286,6 +289,10 @@ interface LauncherAPI {
   close: () => void
   isMaximized: () => Promise<boolean>
   onMaximizedChange: (callback: (maximized: boolean) => void) => void
+  system: {
+    openExternal: (url: string) => Promise<void>
+    openMrpack: () => Promise<string | null>
+  }
 
   settings: SettingsAPI
   profiles: ProfilesAPI
@@ -311,7 +318,7 @@ interface LauncherAPI {
   updater: UpdaterAPI
   platformInfo: PlatformAPI
   core: CoreAPI
-  on: (channel: string, callback: (...args: any[]) => void) => void
+  on: (channel: string, callback: (...args: any[]) => void) => (() => void) | undefined
 }
 
 declare global {

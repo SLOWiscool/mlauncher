@@ -137,7 +137,7 @@ export class ResourcePackManager extends EventEmitter {
           $zip.Dispose()
         `
         const result = execSync(
-          `powershell -Command "${psScript.Replace('"', '\\"')}"`,
+          `powershell -Command "${psScript.replace(/"/g, '\\"')}"`,
           { encoding: 'utf-8', timeout: 5000 }
         )
 

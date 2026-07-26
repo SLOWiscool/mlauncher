@@ -1,4 +1,5 @@
 import { EventEmitter } from 'events'
+import * as path from 'path'
 import type { LaunchOptions, LaunchResult, LaunchProfile, AuthData, VersionType } from './types'
 import { isLegacyVersion, getVersionType } from './types'
 import { JvmArguments } from './JvmArguments'
@@ -69,8 +70,11 @@ export class LaunchEngine extends EventEmitter {
 
     // 2. Resolve Java
     this.emit('launch:status', { step: 'java', message: 'Resolving Java runtime' })
-    const javaPath = await this.javaRuntimes.getJavaExecutablePath(versionId, '')
-    const javaRuntime = await this.javaRuntimes.javaDetector.validateJava(javaPath)
+    const javaPath = await this.javaRuntimes.getJavaExecutablePath(
+      profile.modLoader ? this.getMinecraftVersion(profile) : versionId,
+      ''
+    )
+    const javaRuntime = await this.javaRuntimes.validateJava(javaPath)
     const javaVersion = javaRuntime?.version || { major: 17, minor: 0, patch: 0, full: '17.0.0', vendor: 'Unknown' }
 
     // 3. Extract natives
@@ -89,7 +93,8 @@ export class LaunchEngine extends EventEmitter {
       javaPath,
       javaVersion,
       launcherDir: this.dirManager.getBaseDir(),
-      gameDir: this.dirManager.getGameDir(),
+      minecraftDir: this.dirManager.getGameDir(),
+      gameDir: profile.gameDir || this.dirManager.getGameDir(),
       versionJson,
       auth,
       demo: options?.demo || false,
@@ -173,4 +178,11 @@ export class LaunchEngine extends EventEmitter {
 
     return cp
   }
+
+  private getMinecraftVersion(profile: LaunchProfile): string {
+    const direct = profile.versionId.match(/(?:^|loader-)(1\.\d+(?:\.\d+)?)/)
+      || profile.versionId.match(/^(1\.\d+(?:\.\d+)?)-(?:forge|neoforge)-/)
+    return direct?.[1] || profile.versionId
+  }
+
 }

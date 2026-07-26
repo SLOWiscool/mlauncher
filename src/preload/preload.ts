@@ -14,6 +14,10 @@ const api = {
   onMaximizedChange: (callback: (maximized: boolean) => void) => {
     ipcRenderer.on('window:maximized-changed', (_event, maximized) => callback(maximized))
   },
+  system: {
+    openExternal: (url: string) => ipcRenderer.invoke('system:openExternal', url),
+    openMrpack: () => ipcRenderer.invoke('dialog:openMrpack')
+  },
 
   // Settings
   settings: {
@@ -47,7 +51,8 @@ const api = {
     delete: (id: string) => ipcRenderer.invoke('installations:delete', id),
     select: (id: string) => ipcRenderer.invoke('installations:select', id),
     duplicate: (id: string, newName: string) => ipcRenderer.invoke('installations:duplicate', id, newName),
-    recent: (count?: number) => ipcRenderer.invoke('installations:recent', count)
+    recent: (count?: number) => ipcRenderer.invoke('installations:recent', count),
+    launch: (id: string) => ipcRenderer.invoke('installations:launch', id)
   },
 
   // Java
@@ -168,6 +173,7 @@ const api = {
   auth: {
     getAccounts: () => ipcRenderer.invoke('auth:getAccounts'),
     getActiveAccount: () => ipcRenderer.invoke('auth:getActiveAccount'),
+    isMicrosoftAuthConfigured: () => ipcRenderer.invoke('auth:isMicrosoftAuthConfigured'),
     startMicrosoftAuth: () => ipcRenderer.invoke('auth:startMicrosoftAuth'),
     completeMicrosoftAuth: (deviceCode: string) => ipcRenderer.invoke('auth:completeMicrosoftAuth', deviceCode),
     cancelMicrosoftAuth: () => ipcRenderer.invoke('auth:cancelMicrosoftAuth'),
@@ -232,6 +238,8 @@ const api = {
   modpacks: {
     import: (mrpackPath: string, gameDir: string) =>
       ipcRenderer.invoke('modpacks:import', mrpackPath, gameDir),
+    importAsInstallation: (mrpackPath: string) =>
+      ipcRenderer.invoke('modpacks:importAsInstallation', mrpackPath),
     export: (gameDir: string, name: string, version: string, outputPath: string) =>
       ipcRenderer.invoke('modpacks:export', gameDir, name, version, outputPath)
   },

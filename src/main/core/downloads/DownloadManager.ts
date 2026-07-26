@@ -22,6 +22,7 @@ export class DownloadManager extends EventEmitter {
   private queues: Map<string, DownloadQueueState> = new Map()
   private fileVerifier: FileVerifier
   private config: QueueConfig
+  private directDownloadId = 0
 
   constructor(fileVerifier: FileVerifier, config?: Partial<QueueConfig>) {
     super()
@@ -133,6 +134,41 @@ export class DownloadManager extends EventEmitter {
 
   getAllQueues(): Map<string, DownloadQueueState> {
     return new Map(this.queues)
+  }
+
+  /**
+   * Download one file and resolve only after it has completed successfully.
+   * This is the small, safe API used by installers and the updater.
+   */
+  async download(taskConfig: {
+    url: string
+    destination: string
+    type?: DownloadType
+    label?: string
+    sha1?: string
+  }): Promise<void> {
+    const queueId = `direct_${Date.now()}_${++this.directDownloadId}`
+    const queue = this.createQueue(queueId)
+    await queue.addTask(taskConfig)
+
+    await new Promise<void>((resolve, reject) => {
+      queue.once('queue-completed', () => {
+        const status = queue.getStatus()
+        this.queues.delete(queueId)
+        const failed = status.tasks.find(task => task.status === 'error')
+        if (failed) {
+          reject(new DownloadError(
+            ErrorCodes.DOWNLOAD_FAILED,
+            failed.error || `Failed to download ${failed.label}`,
+            failed.url,
+            { destination: failed.destination }
+          ))
+          return
+        }
+        resolve()
+      })
+      queue.start()
+    })
   }
 
   setMaxConcurrent(count: number): void {

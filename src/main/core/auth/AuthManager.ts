@@ -35,6 +35,14 @@ export class AuthManager extends EventEmitter {
     return this.microsoftAuth.startDeviceCodeAuth()
   }
 
+  setMicrosoftClientId(clientId: string): void {
+    this.microsoftAuth.setClientId(clientId)
+  }
+
+  isMicrosoftAuthConfigured(): boolean {
+    return this.microsoftAuth.isConfigured()
+  }
+
   async completeMicrosoftAuth(deviceCode: string): Promise<MicrosoftAuthResult> {
     const result = await this.microsoftAuth.completeAuth(deviceCode)
     if (result.success && result.account) {
@@ -78,8 +86,10 @@ export class AuthManager extends EventEmitter {
   async removeAccount(uuid: string): Promise<void> {
     await this.tokenStorage.removeAccount(uuid)
     if (this.activeAccount?.uuid === uuid) {
-      this.activeAccount = null
+      const remaining = await this.tokenStorage.getAllAccounts()
+      this.activeAccount = remaining[0] || null
     }
+    this.emit('account:changed', this.activeAccount)
     this.logger.info('Auth', `Account removed: ${uuid}`)
   }
 

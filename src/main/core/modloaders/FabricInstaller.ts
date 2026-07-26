@@ -58,12 +58,11 @@ export class FabricInstaller extends EventEmitter {
       this.emit('install:status', 'Downloading Fabric installer...')
 
       const installerUrl = installerMeta.url
-      await this.downloadManager.enqueue({
+      await this.downloadManager.download({
         url: installerUrl,
         destination: installerPath,
         label: 'Fabric Installer'
       })
-      await this.downloadManager.processQueue()
 
       // Run installer (headless server mode)
       this.emit('install:status', 'Installing Fabric loader...')
@@ -84,7 +83,12 @@ export class FabricInstaller extends EventEmitter {
       const response = await fetch(`${FABRIC_META_URL}/installer`)
       if (!response.ok) return null
       const data = await response.json()
-      return { url: data.url, version: data.version }
+      const entry = Array.isArray(data)
+        ? data.find((installer: any) => installer.stable) || data[0]
+        : data
+      return entry?.url && entry?.version
+        ? { url: entry.url, version: entry.version }
+        : null
     } catch {
       return null
     }

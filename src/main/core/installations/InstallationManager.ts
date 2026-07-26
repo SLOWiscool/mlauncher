@@ -23,6 +23,9 @@ export class InstallationManager extends EventEmitter {
     try {
       const raw = await fs.readFile(this.filePath, 'utf-8')
       this.data = JSON.parse(raw)
+      for (const installation of Object.values(this.data.installations)) {
+        installation.minecraftVersion ||= this.inferMinecraftVersion(installation.versionId)
+      }
       this.emit('installations:loaded')
     } catch (error: any) {
       if (error.code === 'ENOENT') {
@@ -178,6 +181,13 @@ export class InstallationManager extends EventEmitter {
 
   private generateId(): string {
     return `inst_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`
+  }
+
+  private inferMinecraftVersion(versionId: string): string {
+    const direct = versionId.match(/(?:^|loader-)(1\.\d+(?:\.\d+)?)/)
+      || versionId.match(/^(1\.\d+(?:\.\d+)?)-forge-/)
+      || versionId.match(/^(1\.\d+(?:\.\d+)?)-neoforge-/)
+    return direct?.[1] || versionId
   }
 
   private clone<T>(obj: T): T {
