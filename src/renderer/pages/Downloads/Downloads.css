@@ -1,0 +1,124 @@
+.downloads {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.downloads-header {
+  animation: slideUp var(--transition-normal) ease;
+}
+
+.downloads-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.downloads-subtitle {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.downloads-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.downloads-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.downloads-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.download-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.download-item-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.download-item-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-dim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.completed-icon {
+  background: rgba(0, 230, 118, 0.1);
+  color: var(--success);
+}
+
+.download-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.download-item-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.download-item-type {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.download-item-speed {
+  font-size: 12px;
+  font-family: var(--font-mono);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.download-item-bottom {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.download-item-status {
+  color: var(--accent);
+}
+
+.download-item-completed-badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--success);
+  padding: 2px 10px;
+  background: rgba(0, 230, 118, 0.1);
+  border-radius: 99px;
+}
+
+.downloads-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  padding: 48px 24px !important;
+}

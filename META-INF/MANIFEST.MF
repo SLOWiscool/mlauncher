@@ -1,0 +1,5 @@
+Manifest-Version: 1.0
+Created-By: 17.0.19 (Eclipse Adoptium)
+Main-Class: net.minecraft.launcher.MainFX
+Multi-Release: true
+

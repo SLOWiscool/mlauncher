@@ -1,0 +1,31 @@
+{
+  "name": "mlauncher-lite",
+  "version": "1.0.0",
+  "description": "A simple Minecraft launcher",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win portable"
+  },
+  "dependencies": {
+    "minecraft-launcher-core": "^3.3.3"
+  },
+  "devDependencies": {
+    "electron": "^43.2.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "mlauncher.lite",
+    "productName": "MLauncher Lite",
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "assets/**/*",
+      "node_modules/**/*"
+    ],
+    "win": {
+      "target": "portable"
+    }
+  }
+}

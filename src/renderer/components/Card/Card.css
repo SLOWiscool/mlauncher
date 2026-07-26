@@ -1,0 +1,36 @@
+.card {
+  background: var(--bg-card);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  transition: all var(--transition-normal);
+  animation: fadeIn var(--transition-normal) ease;
+}
+
+.card-pad-sm {
+  padding: 12px;
+}
+
+.card-pad-md {
+  padding: 16px;
+}
+
+.card-pad-lg {
+  padding: 24px;
+}
+
+.card-hoverable:hover {
+  background: var(--bg-glass-hover);
+  border-color: var(--border-light);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.card-clickable {
+  cursor: pointer;
+}
+
+.card-clickable:active {
+  transform: scale(0.98);
+}

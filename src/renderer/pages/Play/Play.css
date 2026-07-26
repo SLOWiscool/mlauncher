@@ -1,0 +1,88 @@
+.play {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.play-header {
+  animation: slideUp var(--transition-normal) ease;
+}
+
+.play-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.play-subtitle {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.play-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  flex: 1;
+}
+
+.play-main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 800px;
+}
+
+.play-config-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  animation: slideUp var(--transition-normal) ease;
+}
+
+.play-config-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.play-config-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.play-config-header svg {
+  color: var(--accent);
+}
+
+.play-config-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.play-progress-card {
+  animation: slideUp var(--transition-fast) ease;
+}
+
+.play-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  animation: slideUp var(--transition-normal) ease;
+}
+
+.play-launch-btn {
+  min-width: 160px;
+}
+
+@media (max-width: 800px) {
+  .play-config-grid {
+    grid-template-columns: 1fr;
+  }
+}

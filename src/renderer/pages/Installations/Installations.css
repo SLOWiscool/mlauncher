@@ -1,0 +1,146 @@
+.installations {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.installations-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  animation: slideUp var(--transition-normal) ease;
+}
+
+.installations-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.installations-subtitle {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.installations-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  padding-bottom: 40px;
+}
+
+.installation-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: slideUp var(--transition-normal) ease;
+}
+
+.installation-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.installation-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-dim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.installation-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.installation-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.installation-version {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.installation-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.installation-detail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  justify-content: space-between;
+}
+
+.installation-detail span:last-child {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.installation-actions {
+  display: flex;
+  gap: 4px;
+}
+
+/* Modal Form */
+.installation-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.installation-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.installation-form-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.installation-form-input {
+  height: 36px;
+  padding: 0 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 13px;
+  outline: none;
+  transition: border-color var(--transition-fast);
+}
+
+.installation-form-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+
+.installation-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}

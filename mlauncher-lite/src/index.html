@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html class="dark-mode windows">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MLauncher Lite</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-grid-layout">
+    <!-- Title Bar -->
+    <div class="app-grid-statusbar">
+      <div class="statusbar-left">
+        <svg class="statusbar-logo" viewBox="0 0 48 48" width="28" height="28">
+          <rect x="4" y="4" width="40" height="40" rx="8" fill="var(--color-brand)"/>
+          <text x="24" y="33" text-anchor="middle" fill="var(--color-accent-contrast)" font-size="24" font-weight="800" font-family="Inter,sans-serif">M</text>
+        </svg>
+        <div class="statusbar-nav">
+          <button class="statusbar-nav-btn" onclick="window.mlauncher.windowMinimize()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button class="statusbar-nav-btn" onclick="window.mlauncher.windowMaximize()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+        <span class="statusbar-title">Instances</span>
+      </div>
+      <div class="statusbar-right">
+        <div id="window-controls">
+          <button class="win-btn" onclick="window.mlauncher.windowMinimize()">
+            <svg width="12" height="12" viewBox="0 0 12 12"><rect y="5" width="12" height="1.5" fill="currentColor"/></svg>
+          </button>
+          <button class="win-btn" onclick="window.mlauncher.windowMaximize()">
+            <svg width="12" height="12" viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+          </button>
+          <button class="win-btn win-close" onclick="window.mlauncher.windowClose()">
+            <svg width="12" height="12" viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9" stroke="currentColor" stroke-width="1.5"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Left Nav Bar -->
+    <nav class="app-grid-navbar">
+      <button class="nav-btn active" data-page="instances" title="Instances">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
+      </button>
+      <button class="nav-btn" data-page="settings" title="Settings">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      </button>
+      <div class="nav-spacer"></div>
+      <button class="nav-btn" id="btn-new-instance" title="New Instance">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+    </nav>
+
+    <!-- Main Content Area -->
+    <div class="app-contents" id="app-contents">
+      <div class="app-viewport" id="app-viewport">
+        
+        <!-- Instances Page -->
+        <div id="page-instances" class="page active">
+          <div class="page-toolbar">
+            <h1>My Instances</h1>
+          </div>
+          <div id="instance-list" class="instance-list"></div>
+        </div>
+
+        <!-- Settings Page -->
+        <div id="page-settings" class="page">
+          <div class="page-toolbar"><h1>Settings</h1></div>
+          <div class="settings-content">
+            <section class="settings-section">
+              <h2>Java Runtime</h2>
+              <div class="setting-row">
+                <div class="setting-label">Java Path <small>Leave empty for auto-detect</small></div>
+                <div class="setting-control">
+                  <input type="text" id="setting-java" placeholder="Auto-detected">
+                  <button id="btn-detect-java" class="btn btn-secondary">Detect</button>
+                </div>
+              </div>
+            </section>
+            <section class="settings-section">
+              <h2>Memory</h2>
+              <div class="setting-row">
+                <div class="setting-label">Maximum RAM <small>Memory per instance</small></div>
+                <div class="setting-control">
+                  <input type="range" id="setting-ram-slider" min="1024" max="16384" step="256" value="2048">
+                  <span class="ram-display" id="setting-ram-display">2048 MB</span>
+                </div>
+              </div>
+            </section>
+            <button id="btn-save-settings" class="btn btn-primary" style="margin-top: 12px;">Save</button>
+            <span id="settings-status" class="status-msg"></span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right Sidebar -->
+      <aside class="app-sidebar" id="app-sidebar">
+        <div class="sidebar-scroll">
+          <div class="sidebar-default-content">
+            <div class="sidebar-section">
+              <h3 class="sidebar-heading">Playing as</h3>
+              <div class="accounts-card">
+                <div class="accounts-avatar" id="sidebar-avatar">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="var(--text-secondary)"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </div>
+                <div class="accounts-info">
+                  <span class="accounts-name" id="sidebar-username">Player</span>
+                  <span class="accounts-status">Offline</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div id="modal-overlay" class="hidden">
+    <div class="modal" id="modal-content">
+      <div class="modal-header">
+        <h2 id="modal-title"></h2>
+        <button class="tb-btn" onclick="closeModal()">
+          <svg width="14" height="14" viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5"/></svg>
+        </button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="pages/instances.js"></script>
+  <!-- <script src="pages/settings.js"></script> -->
+  <script src="renderer.js"></script>
+</body>
+</html>
