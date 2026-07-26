@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import Card from '../../components/Card/Card'
 import Toggle from '../../components/Toggle/Toggle'
 import Slider from '../../components/Slider/Slider'
@@ -8,6 +8,7 @@ import Button from '../../components/Button/Button'
 import { LANGUAGES } from '../../utils/constants'
 import './Settings.css'
 import PageLayout from '../../components/PageLayout/PageLayout'
+import { errorMessage, unwrapIpc } from '../../utils/ipc'
 
 const ACCENT_COLORS = [
   { name: 'Neon Blue', value: '#00b4d8' },
@@ -49,31 +50,85 @@ const Settings: React.FC = () => {
   const [discordRPC, setDiscordRPC] = useState(true)
   const [language, setLanguage] = useState('en')
   const [closeBehavior, setCloseBehavior] = useState('minimize')
+  const [microsoftClientId, setMicrosoftClientId] = useState('')
+  const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    window.launcher.settings.get().then((response) => {
+      const settings = unwrapIpc<any>(response)
+      setAccentColor(settings.theme.accentColor)
+      setAnimations(settings.theme.animationsEnabled)
+      setBlurIntensity(settings.theme.blurIntensity)
+      setGlassOpacity(settings.theme.glassOpacity)
+      setJavaPath(settings.java.executablePath)
+      setMaxRam(settings.memory.maxRam)
+      setMinRam(settings.memory.minRam)
+      setMinecraftDir(settings.directories.gameDir)
+      setLauncherDir(settings.directories.launcherDir)
+      setAutoUpdate(settings.general.autoUpdate)
+      setSpeedLimit(settings.general.downloadSpeedLimit)
+      setDiscordRPC(settings.general.discordRpc)
+      setLanguage(settings.general.language)
+      setCloseBehavior(settings.general.closeBehavior)
+      setMicrosoftClientId(settings.auth.microsoftClientId)
+    }).catch((loadError) => setMessage(errorMessage(loadError)))
+  }, [])
 
   const formatRam = (mb: number) => {
     if (mb >= 1024) return `${(mb / 1024).toFixed(1)} GB`
     return `${mb} MB`
   }
 
-  const handleBrowseJava = () => {
-    // Placeholder
-  }
-
-  const handleBrowseMinecraft = () => {
-    // Placeholder
-  }
-
-  const handleBrowseLauncher = () => {
-    // Placeholder
+  const save = async () => {
+    setMessage('')
+    try {
+      if (
+        microsoftClientId.trim() &&
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          microsoftClientId.trim()
+        )
+      ) {
+        throw new Error('Microsoft client ID must be a valid UUID.')
+      }
+      const values: Array<[string, string, unknown]> = [
+        ['theme', 'accentColor', accentColor],
+        ['theme', 'animationsEnabled', animations],
+        ['theme', 'blurIntensity', blurIntensity],
+        ['theme', 'glassOpacity', glassOpacity],
+        ['java', 'executablePath', javaPath],
+        ['memory', 'maxRam', maxRam],
+        ['memory', 'minRam', minRam],
+        ['auth', 'microsoftClientId', microsoftClientId.trim()],
+        ['directories', 'gameDir', minecraftDir],
+        ['directories', 'launcherDir', launcherDir],
+        ['general', 'autoUpdate', autoUpdate],
+        ['general', 'downloadSpeedLimit', speedLimit],
+        ['general', 'discordRpc', discordRPC],
+        ['general', 'language', language],
+        ['general', 'closeBehavior', closeBehavior]
+      ]
+      for (const [section, key, value] of values) {
+        unwrapIpc(await window.launcher.settings.setNested(section, key, value))
+      }
+      const validation = unwrapIpc<string[]>(await window.launcher.settings.validate())
+      if (validation.length) throw new Error(validation.join(' '))
+      setMessage('Settings saved')
+    } catch (saveError) {
+      setMessage(errorMessage(saveError))
+    }
   }
 
   return (
     <PageLayout>
     <div className="settings page-enter">
       <div className="settings-header">
-        <h1 className="settings-title">Settings</h1>
-        <p className="settings-subtitle">Customize your launcher experience</p>
+        <div>
+          <h1 className="settings-title">Settings</h1>
+          <p className="settings-subtitle">Launcher, account, Java, and download preferences</p>
+        </div>
+        <Button variant="primary" onClick={save}>Save settings</Button>
       </div>
+      {message && <div className="settings-message">{message}</div>}
 
       <div className="settings-content">
         <Card padding="lg" className="settings-card">
@@ -129,6 +184,22 @@ const Settings: React.FC = () => {
         </Card>
 
         <Card padding="lg" className="settings-card">
+          <h2 className="settings-card-title">Microsoft account</h2>
+          <SettingsRow
+            label="Application client ID"
+            description="Required for Microsoft device-code login. This identifier is not a secret."
+          >
+            <input
+              type="text"
+              className="settings-input settings-client-id"
+              value={microsoftClientId}
+              onChange={(e) => setMicrosoftClientId(e.target.value)}
+              placeholder="00000000-0000-0000-0000-000000000000"
+            />
+          </SettingsRow>
+        </Card>
+
+        <Card padding="lg" className="settings-card">
           <h2 className="settings-card-title">Java & Memory</h2>
 
           <SettingsRow label="Java Path" description="Path to Java executable (leave empty for auto-detect)">
@@ -140,7 +211,6 @@ const Settings: React.FC = () => {
                 onChange={(e) => setJavaPath(e.target.value)}
                 placeholder="Auto-detect"
               />
-              <Button variant="secondary" size="sm" onClick={handleBrowseJava}>Browse</Button>
             </div>
           </SettingsRow>
 
@@ -179,7 +249,6 @@ const Settings: React.FC = () => {
                 onChange={(e) => setMinecraftDir(e.target.value)}
                 placeholder="Default"
               />
-              <Button variant="secondary" size="sm" onClick={handleBrowseMinecraft}>Browse</Button>
             </div>
           </SettingsRow>
 
@@ -192,7 +261,6 @@ const Settings: React.FC = () => {
                 onChange={(e) => setLauncherDir(e.target.value)}
                 placeholder="Default"
               />
-              <Button variant="secondary" size="sm" onClick={handleBrowseLauncher}>Browse</Button>
             </div>
           </SettingsRow>
         </Card>

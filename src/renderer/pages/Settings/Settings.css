@@ -5,6 +5,10 @@
 }
 
 .settings-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
   animation: slideUp var(--transition-normal) ease;
 }
 
@@ -28,6 +32,18 @@
   padding-bottom: 40px;
 }
 
+.settings-message {
+  padding: 10px 12px;
+  border: 1px solid var(--border-accent);
+  border-radius: 8px;
+  background: var(--accent-dim);
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.settings-client-id {
+  width: min(360px, 100%);
+}
 .settings-card {
   animation: slideUp var(--transition-normal) ease;
 }

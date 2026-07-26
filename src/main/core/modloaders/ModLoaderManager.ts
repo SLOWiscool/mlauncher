@@ -69,7 +69,9 @@ export class ModLoaderManager extends EventEmitter {
     gameDir: string
   ): Promise<ModLoaderInstallResult> {
     const installDir = path.join(this.dirManager.getCacheDir(), 'modloaders')
+    const versionsDir = path.join(gameDir, 'versions')
     await fs.mkdir(installDir, { recursive: true })
+    const before = await this.getInstalledVersionIds(versionsDir)
 
     this.emit('install:started', { loader, minecraftVersion, loaderVersion })
 
@@ -91,13 +93,20 @@ export class ModLoaderManager extends EventEmitter {
       loader,
       version: loaderVersion,
       minecraftVersion,
+      launchVersionId: success
+        ? await this.findInstalledVersionId(versionsDir, before, loader, minecraftVersion, loaderVersion)
+        : undefined,
       error: success ? undefined : 'Installation failed',
-      installDir: success ? path.join(gameDir, 'versions') : undefined
+      installDir: success ? versionsDir : undefined
     }
 
-    if (success) {
+    if (success && result.launchVersionId) {
       this.emit('install:completed', result)
     } else {
+      if (success) {
+        result.success = false
+        result.error = 'The loader installer finished but did not create a launchable version profile'
+      }
       this.emit('install:failed', result)
     }
 
@@ -153,5 +162,56 @@ export class ModLoaderManager extends EventEmitter {
         f.on(ev, (data: any) => this.emit(ev, data))
       }
     }
+  }
+
+  private async getInstalledVersionIds(versionsDir: string): Promise<Set<string>> {
+    try {
+      return new Set(await fs.readdir(versionsDir))
+    } catch {
+      return new Set()
+    }
+  }
+
+  private async findInstalledVersionId(
+    versionsDir: string,
+    before: Set<string>,
+    loader: ModLoaderType,
+    minecraftVersion: string,
+    loaderVersion: string
+  ): Promise<string | undefined> {
+    let entries: string[] = []
+    try {
+      entries = await fs.readdir(versionsDir)
+    } catch {
+      return undefined
+    }
+
+    const candidates = entries.filter((entry) => {
+      const lower = entry.toLowerCase()
+      return !before.has(entry)
+        && lower.includes(loader === 'fabric' ? 'fabric-loader' : loader)
+        && lower.includes(minecraftVersion.toLowerCase())
+    })
+
+    const expected = [
+      `fabric-loader-${loaderVersion}-${minecraftVersion}`,
+      `${minecraftVersion}-forge-${loaderVersion}`,
+      `${minecraftVersion}-neoforge-${loaderVersion}`,
+      `neoforge-${loaderVersion}`
+    ]
+
+    for (const id of [...candidates, ...expected, ...entries]) {
+      const lower = id.toLowerCase()
+      if (!lower.includes(loader === 'fabric' ? 'fabric-loader' : loader)) continue
+      try {
+        const jsonPath = path.join(versionsDir, id, `${id}.json`)
+        const data = JSON.parse(await fs.readFile(jsonPath, 'utf-8'))
+        if (data.id === id || data.inheritsFrom === minecraftVersion) return id
+      } catch {
+        continue
+      }
+    }
+
+    return undefined
   }
 }

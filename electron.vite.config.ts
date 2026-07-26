@@ -1,5 +1,5 @@
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
-import react from '@vitejs/plugin-react'
+import react from '@vitejs/plugin-react-swc'
 
 export default defineConfig({
   main: {
@@ -42,7 +42,7 @@ export default defineConfig({
       chunkSizeWarningLimit: 200,
       cssCodeSplit: true,
       minify: 'esbuild',
-      target: 'es2020'
+      target: 'chrome142'
     },
     resolve: {
       alias: {

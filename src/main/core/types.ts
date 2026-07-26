@@ -2,9 +2,14 @@ export interface LauncherSettings {
   theme: ThemeSettings
   java: JavaSettings
   memory: MemorySettings
+  auth: AuthSettings
   directories: DirectorySettings
   general: GeneralSettings
   proxy: ProxySettings
+}
+
+export interface AuthSettings {
+  microsoftClientId: string
 }
 
 export interface ThemeSettings {
@@ -87,6 +92,7 @@ export interface LauncherVersion {
 export interface Installation {
   id: string
   name: string
+  minecraftVersion: string
   versionId: string
   modLoader: ModLoaderInfo | null
   javaArgs: string[]

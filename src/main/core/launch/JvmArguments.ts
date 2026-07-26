@@ -124,21 +124,21 @@ export class JvmArguments {
     const assetIndex = versionJson?.assetIndex
 
     return [
-      `-Dminecraft.client.jar=${path.join(options.launcherDir, 'versions', versionId, `${versionId}.jar`)}`,
+      `-Dminecraft.client.jar=${path.join(options.minecraftDir, 'versions', versionId, `${versionId}.jar`)}`,
       `-Dminecraft.launcher.brand=mlauncher`,
       `-Dminecraft.launcher.version=1.0.0`,
       `-Dminecraft.version=${versionId}`,
       `-Dlog4j.configurationFile=${this.getLog4jPath(options)}`,
       `-Dlog4j2.formatMsNoStyle=true`,
       `-Dlog4j.skipJansi=true`,
-      ...(assetIndex ? [`-Dminecraft.assetsDir=${path.join(options.gameDir, 'assets')}`] : [])
+      ...(assetIndex ? [`-Dminecraft.assetsDir=${path.join(options.minecraftDir, 'assets')}`] : [])
     ].filter(Boolean)
   }
 
   private getLog4jPath(options: LaunchOptions): string {
     const logging = options.versionJson?.logging
     if (logging?.client?.file?.id) {
-      return path.join(options.gameDir, 'assets', 'log_configs', logging.client.file.id)
+      return path.join(options.minecraftDir, 'assets', 'log_configs', logging.client.file.id)
     }
     return ''
   }

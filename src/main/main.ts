@@ -19,10 +19,10 @@ async function createWindow(): Promise<void> {
       preload: join(__dirname, '../preload/preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false
+      sandbox: true
     },
     show: false,
-    backgroundColor: '#0a0a12'
+    backgroundColor: '#0f1310'
   }
 
   if (info.isMacOS) {
@@ -79,7 +79,14 @@ async function createWindow(): Promise<void> {
   })
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url)
+    try {
+      const parsed = new URL(url)
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        void shell.openExternal(parsed.toString())
+      }
+    } catch {
+      // Ignore malformed or unsafe URLs.
+    }
     return { action: 'deny' }
   })
 
@@ -92,9 +99,10 @@ async function createWindow(): Promise<void> {
 
 function forwardCoreEvents(): void {
   if (!core) return
+  const launcherCore = core
 
   const forward = (channel: string) => {
-    core.on(channel, (data: any) => {
+    launcherCore.on(channel, (data: any) => {
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send(channel, data)
       }
@@ -103,7 +111,7 @@ function forwardCoreEvents(): void {
 
   forward('notification')
 
-  core.logger.on('log', (entry: any) => {
+  launcherCore.logger.on('log', (entry: any) => {
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('log', entry)
     }
@@ -118,77 +126,77 @@ function forwardCoreEvents(): void {
     })
   }
 
-  fwd(core.downloads, 'task-progress')
-  fwd(core.downloads, 'task-completed')
-  fwd(core.downloads, 'task-error')
-  fwd(core.downloads, 'queue-progress')
-  fwd(core.installer, 'install:progress')
-  fwd(core.installer, 'install:complete')
-  fwd(core.installer, 'install:error', 'install:error')
-  fwd(core.launchEngine, 'process:output')
-  fwd(core.launchEngine, 'process:exited')
-  fwd(core.launchEngine, 'process:crashed')
-  fwd(core.launchEngine, 'launch:started')
-  fwd(core.launchEngine, 'launch:complete')
-  fwd(core.launchEngine, 'launch:status')
-  fwd(core.launchEngine, 'game:loaded')
-  fwd(core.launchEngine, 'game:outofmemory')
-  fwd(core.auth, 'account:changed')
-  fwd(core.auth, 'auth:device_code')
-  fwd(core.auth, 'auth:completed')
-  fwd(core.auth, 'auth:cancelled')
-  fwd(core.auth, 'auth:timeout')
-  fwd(core.auth, 'auth:token_received')
-  fwd(core.auth, 'auth:error')
-  fwd(core.modLoaders, 'install:status', 'modloaders:install:status')
-  fwd(core.modLoaders, 'install:progress', 'modloaders:install:progress')
-  fwd(core.modLoaders, 'install:complete', 'modloaders:install:complete')
-  fwd(core.modLoaders, 'install:error', 'modloaders:install:error')
-  fwd(core.mods, 'mods:updated')
-  fwd(core.mods, 'mod:installed')
-  fwd(core.mods, 'mod:removed')
-  fwd(core.mods, 'mod:toggled')
-  fwd(core.mods, 'mod:error')
-  fwd(core.resourcePacks, 'packs:updated', 'resourcepacks:updated')
-  fwd(core.resourcePacks, 'pack:installed', 'resourcepacks:installed')
-  fwd(core.resourcePacks, 'pack:toggled', 'resourcepacks:toggled')
-  fwd(core.shaderPacks, 'packs:updated', 'shaderpacks:updated')
-  fwd(core.shaderPacks, 'pack:installed', 'shaderpacks:installed')
-  fwd(core.shaderPacks, 'pack:toggled', 'shaderpacks:toggled')
-  fwd(core.worlds, 'worlds:updated')
-  fwd(core.worlds, 'world:created')
-  fwd(core.worlds, 'world:deleted')
-  fwd(core.worlds, 'world:renamed')
-  fwd(core.worlds, 'world:duplicated')
-  fwd(core.worlds, 'world:exported')
-  fwd(core.worlds, 'world:imported')
-  fwd(core.worlds, 'world:backup_created')
-  fwd(core.worlds, 'world:restored')
-  fwd(core.discord, 'connected', 'discord:connected')
-  fwd(core.discord, 'disconnected', 'discord:disconnected')
-  fwd(core.themes, 'theme:loaded')
-  fwd(core.themes, 'theme:changed')
-  fwd(core.themes, 'theme:updated')
-  fwd(core.themes, 'theme:installed')
-  fwd(core.themes, 'theme:removed')
-  fwd(core.updater, 'check:started', 'updater:check:started')
-  fwd(core.updater, 'check:uptodate', 'updater:check:uptodate')
-  fwd(core.updater, 'check:available', 'updater:check:available')
-  fwd(core.updater, 'check:error', 'updater:check:error')
-  fwd(core.updater, 'download:started', 'updater:download:started')
-  fwd(core.updater, 'download:completed', 'updater:download:completed')
-  fwd(core.updater, 'download:error', 'updater:download:error')
-  fwd(core.updater, 'install:starting', 'updater:install:starting')
-  fwd(core.updater, 'install:completed', 'updater:install:completed')
-  fwd(core.updater, 'install:error', 'updater:install:error')
-  fwd(core.updater, 'rollback:completed', 'updater:rollback:completed')
-  fwd(core.modpacks, 'install:status', 'modpack:install:status')
-  fwd(core.modpacks, 'install:progress', 'modpack:install:progress')
-  fwd(core.modpacks, 'install:complete', 'modpack:install:complete')
-  fwd(core.modpacks, 'install:error', 'modpack:install:error')
-  fwd(core.modpacks, 'export:status', 'modpack:export:status')
-  fwd(core.modpacks, 'export:complete', 'modpack:export:complete')
-  fwd(core.modpacks, 'export:error', 'modpack:export:error')
+  fwd(launcherCore.downloads, 'task-progress')
+  fwd(launcherCore.downloads, 'task-completed')
+  fwd(launcherCore.downloads, 'task-error')
+  fwd(launcherCore.downloads, 'queue-progress')
+  fwd(launcherCore.installer, 'install:progress')
+  fwd(launcherCore.installer, 'install:complete')
+  fwd(launcherCore.installer, 'install:error', 'install:error')
+  fwd(launcherCore.launchEngine, 'process:output')
+  fwd(launcherCore.launchEngine, 'process:exited')
+  fwd(launcherCore.launchEngine, 'process:crashed')
+  fwd(launcherCore.launchEngine, 'launch:started')
+  fwd(launcherCore.launchEngine, 'launch:complete')
+  fwd(launcherCore.launchEngine, 'launch:status')
+  fwd(launcherCore.launchEngine, 'game:loaded')
+  fwd(launcherCore.launchEngine, 'game:outofmemory')
+  fwd(launcherCore.auth, 'account:changed')
+  fwd(launcherCore.auth, 'auth:device_code')
+  fwd(launcherCore.auth, 'auth:completed')
+  fwd(launcherCore.auth, 'auth:cancelled')
+  fwd(launcherCore.auth, 'auth:timeout')
+  fwd(launcherCore.auth, 'auth:token_received')
+  fwd(launcherCore.auth, 'auth:error')
+  fwd(launcherCore.modLoaders, 'install:status', 'modloaders:install:status')
+  fwd(launcherCore.modLoaders, 'install:progress', 'modloaders:install:progress')
+  fwd(launcherCore.modLoaders, 'install:complete', 'modloaders:install:complete')
+  fwd(launcherCore.modLoaders, 'install:error', 'modloaders:install:error')
+  fwd(launcherCore.mods, 'mods:updated')
+  fwd(launcherCore.mods, 'mod:installed')
+  fwd(launcherCore.mods, 'mod:removed')
+  fwd(launcherCore.mods, 'mod:toggled')
+  fwd(launcherCore.mods, 'mod:error')
+  fwd(launcherCore.resourcePacks, 'packs:updated', 'resourcepacks:updated')
+  fwd(launcherCore.resourcePacks, 'pack:installed', 'resourcepacks:installed')
+  fwd(launcherCore.resourcePacks, 'pack:toggled', 'resourcepacks:toggled')
+  fwd(launcherCore.shaderPacks, 'packs:updated', 'shaderpacks:updated')
+  fwd(launcherCore.shaderPacks, 'pack:installed', 'shaderpacks:installed')
+  fwd(launcherCore.shaderPacks, 'pack:toggled', 'shaderpacks:toggled')
+  fwd(launcherCore.worlds, 'worlds:updated')
+  fwd(launcherCore.worlds, 'world:created')
+  fwd(launcherCore.worlds, 'world:deleted')
+  fwd(launcherCore.worlds, 'world:renamed')
+  fwd(launcherCore.worlds, 'world:duplicated')
+  fwd(launcherCore.worlds, 'world:exported')
+  fwd(launcherCore.worlds, 'world:imported')
+  fwd(launcherCore.worlds, 'world:backup_created')
+  fwd(launcherCore.worlds, 'world:restored')
+  fwd(launcherCore.discord, 'connected', 'discord:connected')
+  fwd(launcherCore.discord, 'disconnected', 'discord:disconnected')
+  fwd(launcherCore.themes, 'theme:loaded')
+  fwd(launcherCore.themes, 'theme:changed')
+  fwd(launcherCore.themes, 'theme:updated')
+  fwd(launcherCore.themes, 'theme:installed')
+  fwd(launcherCore.themes, 'theme:removed')
+  fwd(launcherCore.updater, 'check:started', 'updater:check:started')
+  fwd(launcherCore.updater, 'check:uptodate', 'updater:check:uptodate')
+  fwd(launcherCore.updater, 'check:available', 'updater:check:available')
+  fwd(launcherCore.updater, 'check:error', 'updater:check:error')
+  fwd(launcherCore.updater, 'download:started', 'updater:download:started')
+  fwd(launcherCore.updater, 'download:completed', 'updater:download:completed')
+  fwd(launcherCore.updater, 'download:error', 'updater:download:error')
+  fwd(launcherCore.updater, 'install:starting', 'updater:install:starting')
+  fwd(launcherCore.updater, 'install:completed', 'updater:install:completed')
+  fwd(launcherCore.updater, 'install:error', 'updater:install:error')
+  fwd(launcherCore.updater, 'rollback:completed', 'updater:rollback:completed')
+  fwd(launcherCore.modpacks, 'install:status', 'modpack:install:status')
+  fwd(launcherCore.modpacks, 'install:progress', 'modpack:install:progress')
+  fwd(launcherCore.modpacks, 'install:complete', 'modpack:install:complete')
+  fwd(launcherCore.modpacks, 'install:error', 'modpack:install:error')
+  fwd(launcherCore.modpacks, 'export:status', 'modpack:export:status')
+  fwd(launcherCore.modpacks, 'export:complete', 'modpack:export:complete')
+  fwd(launcherCore.modpacks, 'export:error', 'modpack:export:error')
 }
 
 async function initCore(): Promise<void> {

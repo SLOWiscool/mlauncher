@@ -17,6 +17,7 @@ export interface ModLoaderInstallResult {
   loader: ModLoaderType
   version: string
   minecraftVersion: string
+  launchVersionId?: string
   error?: string
   installDir?: string
 }

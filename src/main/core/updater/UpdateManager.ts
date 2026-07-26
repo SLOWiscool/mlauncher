@@ -106,12 +106,11 @@ export class UpdateManager extends EventEmitter {
       this.emit('download:started', this.updateInfo)
       this.logger.info('Updater', `Downloading v${this.updateInfo.version}...`)
 
-      await this.downloadManager.enqueue({
+      await this.downloadManager.download({
         url: this.updateInfo.downloadUrl,
         destination: installerPath,
         label: `MLauncher v${this.updateInfo.version}`
       })
-      await this.downloadManager.processQueue()
 
       // Verify SHA256
       const crypto = await import('crypto')

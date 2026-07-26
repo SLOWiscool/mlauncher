@@ -24,7 +24,7 @@ export class GameArguments {
     push('--username', auth.username)
     push('--version', versionId)
     push('--gameDir', options.gameDir)
-    push('--assetsDir', path.join(options.gameDir, 'assets'))
+    push('--assetsDir', path.join(options.minecraftDir, 'assets'))
     push('--assetIndex', versionJson.assetIndex?.id || versionId)
     push('--uuid', auth.uuid)
     push('--accessToken', auth.accessToken)
@@ -62,7 +62,7 @@ export class GameArguments {
   private replacePlaceholders(template: string, options: LaunchOptions): string {
     const { auth, profile, versionJson, gameDir, demo } = options
     const versionId = profile.versionId
-    const assetDir = path.join(gameDir, 'assets')
+    const assetDir = path.join(options.minecraftDir, 'assets')
 
     let result = template
       .replace('${auth_player_name}', auth.username)
@@ -80,7 +80,7 @@ export class GameArguments {
       .replace('${launcher_name}', 'mlauncher')
       .replace('${launcher_version}', '1.0.0')
       .replace('${classpath}', '')
-      .replace('${library_directory}', path.join(gameDir, 'libraries'))
+      .replace('${library_directory}', path.join(options.minecraftDir, 'libraries'))
       .replace('${auth_session}', `token:${auth.accessToken}:${auth.uuid}`)
 
     if (demo) {

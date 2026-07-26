@@ -61,8 +61,8 @@ export function precacheImage(url: string): Promise<void> {
   })
 }
 
-export function precacheImages(urls: string[]): Promise<void[]> {
-  return Promise.allSettled(urls.map(precacheImage)).then(() => {})
+export function precacheImages(urls: string[]): Promise<void> {
+  return Promise.allSettled(urls.map(precacheImage)).then(() => undefined)
 }
 
 export function getCachedImage(url: string): string | undefined {

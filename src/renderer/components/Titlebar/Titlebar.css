@@ -1,63 +1,77 @@
 .titlebar {
+  height: var(--titlebar-height);
+  padding-left: 18px;
   display: flex;
   align-items: center;
-  height: var(--titlebar-height);
-  background: rgba(10, 10, 13, 0.95);
-  border-bottom: 1px solid var(--border);
-  padding: 0 8px;
   flex-shrink: 0;
-  z-index: var(--z-titlebar);
+  border-bottom: 1px solid var(--border);
+  background: rgba(8, 11, 9, .96);
   user-select: none;
+  z-index: var(--z-titlebar);
 }
 
-.titlebar-left {
+.titlebar-context {
   display: flex;
   align-items: center;
   gap: 8px;
-  width: var(--sidebar-width);
-  padding-left: 12px;
-}
-
-.titlebar-logo {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--accent);
-  letter-spacing: 0.5px;
-}
-
-.titlebar-title {
-  flex: 1;
-  text-align: center;
-  font-size: 12px;
   color: var(--text-muted);
+  font-size: 11px;
+}
+
+.titlebar-context strong {
+  color: #a7b2aa;
+  font-weight: 550;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px rgba(76, 207, 117, .7);
+}
+
+.titlebar-divider {
+  color: #3a423c;
+}
+
+.titlebar-release {
+  margin-left: auto;
+  margin-right: 14px;
+  color: #59625b;
+  font-size: 9px;
+  letter-spacing: .3px;
 }
 
 .titlebar-controls {
+  height: 100%;
   display: flex;
-  align-items: center;
-  gap: 4px;
 }
 
 .titlebar-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 28px;
-  border: none;
+  width: 46px;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-left: 1px solid rgba(255,255,255,.025);
+  color: #778179;
   background: transparent;
-  color: var(--text-secondary);
   cursor: pointer;
-  border-radius: 4px;
-  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.titlebar-btn svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
 }
 
 .titlebar-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text-primary);
+  color: #e0e5e1;
+  background: rgba(255,255,255,.05);
 }
 
 .titlebar-close:hover {
-  background: #e81123;
-  color: white;
+  color: #fff;
+  background: #c74343;
 }

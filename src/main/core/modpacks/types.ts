@@ -39,3 +39,9 @@ export interface ModpackInstallOptions {
   gameDir: string
   launcherDir: string
 }
+
+export interface ModpackImportResult {
+  name: string
+  versionId: string
+  dependencies: Record<string, string>
+}

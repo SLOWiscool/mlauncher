@@ -31,6 +31,14 @@ export interface DeviceCodeResponse {
   interval: number
 }
 
+export interface MicrosoftTokenResponse {
+  token_type: string
+  scope: string
+  expires_in: number
+  access_token: string
+  refresh_token: string
+}
+
 export interface XboxAuthResponse {
   Token: string
   DisplayClaims: {
@@ -55,9 +63,6 @@ export interface MinecraftProfileResponse {
   }>
   capes?: any[]
 }
-
-export const MICROSOFT_CLIENT_ID = '00000000-0000-0000-0000-000000000000'
-export const MICROSOFT_REDIRECT_URI = 'https://login.microsoftonline.com/common/oauth2/nativeclient'
 
 export const AUTH_ENDPOINTS = {
   DEVICE_CODE: 'https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode',

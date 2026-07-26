@@ -1,4 +1,4 @@
-import { execFile, execSync } from 'child_process'
+import { execFile, execFileSync, execSync } from 'child_process'
 import * as path from 'path'
 import * as fs from 'fs/promises'
 import * as os from 'os'
@@ -352,8 +352,12 @@ export class JavaDetector extends EventEmitter {
 
   private validateJavaSync(javaPath: string): JavaRuntime | null {
     try {
-      const result = execFile(javaPath, ['-version'], { timeout: 10000 })
-      const version = this.parseJavaVersion(result.stdout || result.stderr)
+      const output = execFileSync(javaPath, ['-version'], {
+        timeout: 10000,
+        encoding: 'utf-8',
+        stdio: ['ignore', 'pipe', 'pipe']
+      })
+      const version = this.parseJavaVersion(output)
       if (!version) return null
 
       return {

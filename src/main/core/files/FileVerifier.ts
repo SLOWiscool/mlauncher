@@ -73,7 +73,7 @@ export class FileVerifier {
       const hash = crypto.createHash('sha1')
       const stream = createReadStream(filePath)
 
-      stream.on('data', (data: Buffer) => hash.update(data))
+      stream.on('data', (data) => hash.update(data))
       stream.on('end', () => resolve(hash.digest('hex')))
       stream.on('error', (error) => reject(
         new FileError(
@@ -90,7 +90,7 @@ export class FileVerifier {
       const hash = crypto.createHash('sha256')
       const stream = createReadStream(filePath)
 
-      stream.on('data', (data: Buffer) => hash.update(data))
+      stream.on('data', (data) => hash.update(data))
       stream.on('end', () => resolve(hash.digest('hex')))
       stream.on('error', (error) => reject(
         new FileError(
@@ -107,7 +107,7 @@ export class FileVerifier {
       const hash = crypto.createHash('md5')
       const stream = createReadStream(filePath)
 
-      stream.on('data', (data: Buffer) => hash.update(data))
+      stream.on('data', (data) => hash.update(data))
       stream.on('end', () => resolve(hash.digest('hex')))
       stream.on('error', (error) => reject(
         new FileError(

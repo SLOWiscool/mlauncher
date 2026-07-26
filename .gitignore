@@ -1,38 +1,7 @@
 node_modules/
+dist/
 release/
-sklauncher-v4/
-modrinth-code/
-
-# Java FX runtime (downloadable SDK)
-jfx-*/
-
-# Java runtime environments (JDK/JRE)
-mlauncher-app/MLauncher/runtime/
-mlauncher-java/MLauncher/runtime/
-
-# Build outputs
-mlauncher-java/build/
-mlauncher-fx/
-
-# Binary/executable files
-*.exe
-*.jar
-*.asar
-mlauncher-java/MLauncherBootstrap.jar
-mlauncher-java/MLauncherFX.jar
-MLauncherFX.jar
-
-# Extracted/reverse-engineered third-party apps
-sklauncher-v4-extracted/
-sklauncher-original.asar
-x-minecraft-launcher-master.zip
-
-# App installers
-Modrinth App_*.exe
-
-# Logs
+.npm-cache/
 *.log
-
-# OS files
 .DS_Store
 Thumbs.db

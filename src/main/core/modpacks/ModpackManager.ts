@@ -4,7 +4,7 @@ import * as path from 'path'
 import * as os from 'os'
 import { Logger } from '../logging/Logger'
 import { DownloadManager } from '../downloads/DownloadManager'
-import type { ModpackManifest, ModpackFile, ModpackInstallOptions } from './types'
+import type { ModpackManifest, ModpackFile, ModpackImportResult } from './types'
 
 export class ModpackManager extends EventEmitter {
   private logger: Logger
@@ -16,7 +16,7 @@ export class ModpackManager extends EventEmitter {
     this.downloadManager = downloadManager
   }
 
-  async importMrpack(mrpackPath: string, gameDir: string): Promise<boolean> {
+  async importMrpack(mrpackPath: string, gameDir: string): Promise<ModpackImportResult | null> {
     try {
       this.emit('install:status', 'Extracting modpack...')
 
@@ -54,14 +54,14 @@ export class ModpackManager extends EventEmitter {
         this.emit('install:progress', completed / total)
         this.emit('install:status', `Downloading ${path.basename(file.path)}...`)
 
-        const destPath = path.join(gameDir, file.path)
+        const destPath = this.resolveInside(gameDir, file.path)
         await fs.mkdir(path.dirname(destPath), { recursive: true })
 
         // Try each download URL
         let downloaded = false
         for (const url of file.downloads) {
           try {
-            await this.downloadManager.enqueue({
+            await this.downloadManager.download({
               url,
               destination: destPath,
               label: path.basename(file.path)
@@ -85,11 +85,15 @@ export class ModpackManager extends EventEmitter {
 
       this.emit('install:complete', { name: index.name, version: index.versionId })
       this.logger.info('Modpack', `Successfully installed ${index.name}`)
-      return true
+      return {
+        name: index.name,
+        versionId: index.versionId,
+        dependencies: index.dependencies
+      }
     } catch (error) {
       this.logger.error('Modpack', `Import failed: ${(error as Error).message}`)
       this.emit('install:error', (error as Error).message)
-      return false
+      return null
     }
   }
 
@@ -173,16 +177,24 @@ export class ModpackManager extends EventEmitter {
   }
 
   private async extractZip(zipPath: string, destDir: string): Promise<void> {
-    const { execSync } = await import('child_process')
-
-    if (process.platform === 'win32') {
-      execSync(
-        `Expand-Archive -Path "${zipPath}" -DestinationPath "${destDir}" -Force`,
-        { shell: 'powershell' }
-      )
-    } else {
-      execSync(`unzip -o "${zipPath}" -d "${destDir}"`, { stdio: 'pipe' })
-    }
+    const { execFile } = await import('child_process')
+    await new Promise<void>((resolve, reject) => {
+      const command = process.platform === 'win32' ? 'powershell.exe' : 'unzip'
+      const args = process.platform === 'win32'
+        ? [
+            '-NoProfile',
+            '-NonInteractive',
+            '-Command',
+            'Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory($args[0], $args[1])',
+            zipPath,
+            destDir
+          ]
+        : ['-o', zipPath, '-d', destDir]
+      execFile(command, args, { timeout: 120000 }, (error) => {
+        if (error) reject(error)
+        else resolve()
+      })
+    })
   }
 
   private async createZip(sourceDir: string, outputPath: string): Promise<void> {
@@ -221,5 +233,14 @@ export class ModpackManager extends EventEmitter {
     const crypto = await import('crypto')
     const content = await fs.readFile(filePath)
     return crypto.createHash(algorithm).update(content).digest('hex')
+  }
+
+  private resolveInside(root: string, relativePath: string): string {
+    const resolvedRoot = path.resolve(root)
+    const resolved = path.resolve(resolvedRoot, relativePath)
+    if (resolved !== resolvedRoot && !resolved.startsWith(`${resolvedRoot}${path.sep}`)) {
+      throw new Error(`Unsafe path in modpack: ${relativePath}`)
+    }
+    return resolved
   }
 }

@@ -116,6 +116,10 @@ export class LauncherCore extends EventEmitter {
 
     // 5. Load settings and profiles
     await this.settings.load()
+    this.auth.setMicrosoftClientId(
+      process.env.MLAUNCHER_MICROSOFT_CLIENT_ID ||
+      this.settings.get().auth.microsoftClientId
+    )
     await this.profiles.load()
     await this.installations.load()
     await this.javaRuntimes.init()
@@ -147,8 +151,7 @@ export class LauncherCore extends EventEmitter {
     await this.settings.save()
     await this.profiles.save()
     await this.installations.save()
-    await this.auth.initialize.catch(() => {})
-    this.discord.disconnect()
+    await this.discord.disconnect()
     await this.logger.stop()
 
     this.initialized = false

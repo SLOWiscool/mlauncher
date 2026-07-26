@@ -99,7 +99,11 @@ export class ManifestManager extends EventEmitter {
     if (!force) {
       try {
         const data = await fs.readFile(versionJsonPath, 'utf-8')
-        const parsed = JSON.parse(data) as VersionJson
+        let parsed = JSON.parse(data) as VersionJson
+        if (parsed.inheritsFrom && parsed.inheritsFrom !== versionId) {
+          const parent = await this.fetchVersionJson(parsed.inheritsFrom, false)
+          parsed = this.mergeInherited(parsed, parent)
+        }
         this.versionCache.set(versionId, parsed)
         return parsed
       } catch {
@@ -283,7 +287,7 @@ export class ManifestManager extends EventEmitter {
       ...parent,
       ...child,
       // Deep merge arrays and objects
-      libraries: [...(child.libraries || []), ...(parent.libraries || [])],
+      libraries: [...(parent.libraries || []), ...(child.libraries || [])],
       downloads: { ...parent.downloads, ...child.downloads },
       assetIndex: child.assetIndex || parent.assetIndex
     }
@@ -291,12 +295,12 @@ export class ManifestManager extends EventEmitter {
     // Merge arguments if present
     if (child.arguments || parent.arguments) {
       const game = [
-        ...((child.arguments?.game as any[]) || []),
-        ...((parent.arguments?.game as any[]) || [])
+        ...((parent.arguments?.game as any[]) || []),
+        ...((child.arguments?.game as any[]) || [])
       ]
       const jvm = [
-        ...((child.arguments?.jvm as any[]) || []),
-        ...((parent.arguments?.jvm as any[]) || [])
+        ...((parent.arguments?.jvm as any[]) || []),
+        ...((child.arguments?.jvm as any[]) || [])
       ]
       merged.arguments = { game, jvm }
     }

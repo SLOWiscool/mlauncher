@@ -105,6 +105,10 @@ export class JavaRuntimeManager extends EventEmitter {
     return null
   }
 
+  validateJava(javaPath: string): Promise<JavaRuntime | null> {
+    return this.detector.validateJava(javaPath)
+  }
+
   async getBundledJava(requiredMajor: number = 17): Promise<JavaRuntime | null> {
     for (const rt of this.runtimes) {
       if (!rt.downloaded) continue

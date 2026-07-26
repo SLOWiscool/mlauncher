@@ -83,12 +83,11 @@ export class ForgeInstaller extends EventEmitter {
       const installerPath = path.join(installDir, `forge-${forgeFullVersion}-installer.jar`)
 
       this.emit('install:progress', 0.1)
-      await this.downloadManager.enqueue({
+      await this.downloadManager.download({
         url: installerUrl,
         destination: installerPath,
         label: `Forge ${forgeFullVersion}`
       })
-      await this.downloadManager.processQueue()
 
       this.emit('install:progress', 0.4)
       this.emit('install:status', 'Running Forge installer...')

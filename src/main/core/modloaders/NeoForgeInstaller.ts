@@ -2,7 +2,7 @@ import { EventEmitter } from 'events'
 import * as path from 'path'
 import { Logger } from '../logging/Logger'
 import { DownloadManager } from '../downloads/DownloadManager'
-import { NEOFORGE_MAVEN_URL, NEOFORGE_API_URL } from './types'
+import { NEOFORGE_MAVEN_URL } from './types'
 
 export class NeoForgeInstaller extends EventEmitter {
   private logger: Logger
@@ -16,13 +16,18 @@ export class NeoForgeInstaller extends EventEmitter {
 
   async fetchVersions(minecraftVersion: string): Promise<string[]> {
     try {
-      const response = await fetch(`${NEOFORGE_API_URL}/versions/${minecraftVersion}`)
+      const response = await fetch(
+        `${NEOFORGE_MAVEN_URL}/net/neoforged/neoforge/maven-metadata.xml`
+      )
       if (!response.ok) return []
 
-      const data = await response.json()
-      if (!data.versions) return []
-
-      return data.versions.map((v: any) => v.version || v).filter(Boolean)
+      const metadata = await response.text()
+      const [, minor, patch = '0'] = minecraftVersion.split('.')
+      const prefix = `${minor}.${patch}.`
+      return Array.from(metadata.matchAll(/<version>([^<]+)<\/version>/g))
+        .map((match) => match[1])
+        .filter((version) => version.startsWith(prefix))
+        .reverse()
     } catch (error) {
       this.logger.error('NeoForge', `Failed to fetch versions: ${(error as Error).message}`)
       return []
@@ -43,19 +48,18 @@ export class NeoForgeInstaller extends EventEmitter {
     try {
       this.emit('install:status', 'Downloading NeoForge installer...')
 
-      const fullVersion = `${minecraftVersion}-${neoforgeVersion}`
+      const fullVersion = neoforgeVersion
       const mavenPath = `net/neoforged/neoforge/${fullVersion}/neoforge-${fullVersion}-installer.jar`
       const installerUrl = `${NEOFORGE_MAVEN_URL}/${mavenPath}`
 
       const installerPath = path.join(installDir, `neoforge-${fullVersion}-installer.jar`)
 
       this.emit('install:progress', 0.1)
-      await this.downloadManager.enqueue({
+      await this.downloadManager.download({
         url: installerUrl,
         destination: installerPath,
         label: `NeoForge ${fullVersion}`
       })
-      await this.downloadManager.processQueue()
 
       this.emit('install:progress', 0.4)
       this.emit('install:status', 'Running NeoForge installer...')

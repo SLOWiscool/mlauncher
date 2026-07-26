@@ -21,6 +21,9 @@ const DEFAULT_SETTINGS: LauncherSettings = {
     maxRam: 4096,
     minRam: 1024
   },
+  auth: {
+    microsoftClientId: ''
+  },
   directories: {
     gameDir: '',
     launcherDir: '',
@@ -137,12 +140,9 @@ export class SettingsManager extends EventEmitter {
       clearTimeout(this.saveTimeout)
     }
 
-    return new Promise((resolve) => {
-      this.saveTimeout = setTimeout(async () => {
-        await this.save()
-        resolve()
-      }, delay)
-    })
+    this.saveTimeout = setTimeout(() => {
+      void this.save().catch((error) => this.emit('settings:error', error))
+    }, delay)
   }
 
   validate(): string[] {
@@ -156,6 +156,14 @@ export class SettingsManager extends EventEmitter {
     }
     if (this.settings.memory.minRam > this.settings.memory.maxRam) {
       errors.push('Minimum RAM cannot exceed Maximum RAM')
+    }
+    if (
+      this.settings.auth.microsoftClientId &&
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        this.settings.auth.microsoftClientId
+      )
+    ) {
+      errors.push('Microsoft client ID must be a valid UUID')
     }
     if (this.settings.general.downloadSpeedLimit < 0) {
       errors.push('Download speed limit cannot be negative')
